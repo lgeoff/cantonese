@@ -155,6 +155,7 @@ export const todayXP = () => (state.days[todayStr()] || {}).xp || 0;
 export function lessonDone(id, acc) {
   const l = state.lessons[id] || (state.lessons[id] = { done: 0, best: 0 });
   l.done++; l.best = Math.max(l.best, acc); l.last = Date.now();
+  if (!l.first) l.first = l.last; // when it was first completed (replays don't move it)
   save();
 }
 export const lessonState = (id) => state.lessons[id];

@@ -10,7 +10,7 @@ const OOPS = [['差少少！', 'caa1 siu2 siu2', 'Almost!'], ['唔緊要！', 'm
 const MAX_RETRIES = 4;
 const MODES = [['normal', '🔊', 'Sound on'], ['nospeak', '🎧', 'Listening only, no speaking'], ['mute', '🔇', 'Silent: no audio exercises']];
 
-export function runSession({ title, steps, lessonId = null, onExit, onNext = null, onDone = null, kind = 'lesson' }) {
+export function runSession({ title, where = '', steps, lessonId = null, onExit, onNext = null, onDone = null, kind = 'lesson' }) {
   steps = adaptSteps(steps.filter((s) => EX[s.type]), audioMode());
   const queue = steps.slice();
   const total = () => queue.length;
@@ -39,7 +39,7 @@ export function runSession({ title, steps, lessonId = null, onExit, onNext = nul
   const foot = h('footer', { class: 'sfoot' });
   const fbtn = h('button', { class: 'btn primary wide', type: 'button' }, 'Continue');
   foot.append(fbtn);
-  root.append(h('header', { class: 'stop' }, close, bar, comboEl, modeBtn), body, foot);
+  root.append(h('header', { class: 'stop' }, close, bar, comboEl, modeBtn), h('p', { class: 'swhere' }, where || title), body, foot);
   document.body.append(root);
   document.body.classList.add('in-session');
 

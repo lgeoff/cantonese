@@ -1,6 +1,6 @@
 // Main screens: Path (home), Practice, Words, Speak lab, Me.
 import { h, R, jpNode, jpHTML, todayStr, toneOf, TONES, sJP, esc, shuffle } from './util.js';
-import { UNITS, UNIT, LEVELS, ITEMS, MINE, registerCustom, unitProgress, nextLesson, buildLesson, buildReview, buildDrill, learnedWords, learnedSentences, buildTestOut, audioMode } from './course.js';
+import { UNITS, UNIT, LEVELS, ITEMS, MINE, registerCustom, unitProgress, nextLesson, nextAfter, continueLesson, lessonLabel, buildLesson, buildReview, buildDrill, learnedWords, learnedSentences, buildTestOut, audioMode } from './course.js';
 import { S, dueKeys, strength, streakAlive, todayXP, lessonState, lessonDone, markKnown, setting, toggleStar, exportJSON, importJSON, resetAll, card, save, grade, removeCustom, forgetItem } from './store.js';
 import { addWordsSheet } from './addwords.js';
 import { runSession } from './session.js';
@@ -70,8 +70,9 @@ export function sheet(content, { title } = {}) {
 
 function startLesson(l, replay) {
   const u = UNIT.get(l.unit);
-  const onNext = () => { const n = nextLesson(); if (n) startLesson(n, !!lessonState(n.id)); };
-  runSession({ title: u.title, steps: buildLesson(l, { replay }), lessonId: l.id, onExit: refresh, onNext: replay ? null : onNext });
+  // keep going from this lesson, even if it's ahead of (or behind) the usual next stop
+  const onNext = () => { const n = nextAfter(l.id); if (n) startLesson(n, !!lessonState(n.id)); };
+  runSession({ title: u.title, where: `${u.emoji} ${u.title} · ${lessonLabel(l)}`, steps: buildLesson(l, { replay }), lessonId: l.id, onExit: refresh, onNext: replay ? null : onNext });
 }
 export function startReview(mode = 'mixed', n = 12, onlyKeys = null) {
   runSession({ title: 'Review', steps: buildReview(n, { mode, onlyKeys }), onExit: refresh, kind: 'review' });
@@ -82,7 +83,8 @@ const pathState = { all: false };
 export function renderPath() {
   const v = view(); v.innerHTML = '';
   const st = S(), due = dueKeys().length, streak = streakAlive(), today = todayXP();
-  const nl = nextLesson();
+  const nl = continueLesson();
+  const gap = nextLesson();
   const ring = goalRing(today, st.goal);
   v.append(h('header', { class: 'top' },
     h('div', { class: 'brand' }, h('span', { class: 'logo', lang: 'zh-HK' }, '識講'), h('span', { class: 'brand-jp', html: jpHTML('sik1 gong2') })),
@@ -102,6 +104,10 @@ export function renderPath() {
         h('button', { class: 'btn primary', type: 'button', onclick: () => startLesson(nl) }, 'Start lesson'),
         due ? h('button', { class: 'btn', type: 'button', onclick: () => startReview() }, `Review ${due} due`) : null,
         !due && nl.idx === 0 && UNIT.get(nl.unit).special !== 'tones' ? h('button', { class: 'btn', type: 'button', onclick: () => testOut(UNIT.get(nl.unit)) }, 'I know these — test out') : null));
+    if (gap && gap.id !== nl.id) {
+      const gu = UNIT.get(gap.unit);
+      hero.append(h('button', { class: 'link skipped', type: 'button', onclick: () => startLesson(gap) }, `You skipped an earlier lesson: ${gu.title}, ${lessonLabel(gap).split(' · ')[0].toLowerCase()}. Do it now`));
+    }
   } else hero.append(h('h1', {}, 'You reached the end of the line 🎉'), h('p', {}, 'Keep your reviews going in Practice.'));
   v.append(hero);
 
@@ -138,7 +144,9 @@ export function renderPath() {
       line.append(station);
       if (isCurrent) {
         const ul = h('div', { class: 'upnext' });
-        u.lessons.filter((l) => !lessonState(l.id)).slice(0, 3).forEach((l, i) => ul.append(
+        // start the list at the lesson you'd continue with; earlier skipped ones stay in the unit sheet
+        const from = nl && nl.unit === u.id ? nl.idx : 0;
+        u.lessons.filter((l) => l.idx >= from && !lessonState(l.id)).slice(0, 3).forEach((l, i) => ul.append(
           h('button', { class: `upl ${i === 0 ? 'first' : ''}`, type: 'button', onclick: () => startLesson(l) },
             h('span', {}, l.kind === 'dialogue' ? `💬 ${l.title}` : `Lesson ${l.idx + 1} · ${l.sub}`), h('b', {}, i === 0 ? 'Start' : '›'))));
         line.append(ul);
@@ -255,7 +263,7 @@ export function renderPractice() {
   if (!practiceState.allDlg) dl.append(h('button', { class: 'link', type: 'button', onclick: () => { practiceState.allDlg = true; renderPractice(); } }, 'Show all conversations'));
   for (const u of dUnits) {
     const l = u.lessons.find((x) => x.kind === 'dialogue');
-    dl.append(h('button', { class: 'dlg-item', type: 'button', onclick: () => runSession({ title: u.dialogue.title, steps: buildLesson(l, { replay: true }), lessonId: l.id, onExit: refresh }) },
+    dl.append(h('button', { class: 'dlg-item', type: 'button', onclick: () => runSession({ title: u.dialogue.title, where: `${u.emoji} ${u.title} · Conversation: ${u.dialogue.title}`, steps: buildLesson(l, { replay: true }), lessonId: l.id, onExit: refresh }) },
       h('span', {}, u.emoji), h('span', {}, h('b', {}, R(u.dialogue.title)), h('small', {}, `${u.title} · ${u.dialogue.lines.length} lines`)), lessonState(l.id) ? h('span', { class: 'tick' }, '✓') : null));
   }
   v.append(dl);

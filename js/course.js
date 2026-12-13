@@ -136,6 +136,31 @@ export function nextLesson() {
   for (const u of UNITS) for (const l of u.lessons) if (!lessonState(l.id)) return l;
   return null;
 }
+const allLessons = () => UNITS.flatMap((u) => u.lessons);
+// The first unfinished lesson after `id` in course order (wraps to the start if needed).
+export function nextAfter(id) {
+  const all = allLessons(), i = all.findIndex((l) => l.id === id);
+  for (let j = i + 1; j < all.length; j++) if (!lessonState(all[j].id)) return all[j];
+  return nextLesson();
+}
+// Where the learner left off: right after the lesson they most recently finished for the first
+// time, so jumping ahead to another unit keeps going from there.
+export function continueLesson() {
+  let best = null, t = -1;
+  for (const l of allLessons()) {
+    const st = lessonState(l.id);
+    const when = st && (st.first || st.last || 0);
+    if (st && when > t) { t = when; best = l; }
+  }
+  return best ? nextAfter(best.id) : nextLesson();
+}
+export function lessonLabel(l) {
+  const u = UNIT.get(l.unit);
+  if (l.kind === 'dialogue') return `Conversation: ${l.title}`;
+  const n = `Lesson ${l.idx + 1} of ${u.lessons.length}`;
+  if (l.kind === 'tones') return `${n} · Tones: ${l.title}`;
+  return `${n} · ${l.sub || l.title}`;
+}
 export const learnedKeys = () => Object.keys(S().items).filter((k) => ITEMS.has(k));
 export const learnedWords = () => learnedKeys().filter((k) => k[0] === 'w').map((k) => ITEMS.get(k));
 export const learnedSentences = () => learnedKeys().filter((k) => k[0] === 's').map((k) => ITEMS.get(k));

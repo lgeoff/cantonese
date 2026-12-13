@@ -622,3 +622,6 @@ a.review-card { text-decoration: none; }
 .added-row .hk { font-size: 18px; } .added-row .en { flex: 1; min-width: 0; font-size: 14px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .added-row .x { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--ink-3); font-size: 18px; }
 .added-row .en { text-align: left; margin: 0; }
+.swhere { max-width: 640px; width: 100%; margin: -2px auto 0; padding: 0 16px 6px; font-size: 13px; font-weight: 600; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.next .skipped { display: block; margin-top: 10px; font-size: 14px; text-align: left; }
+.next .link.skipped { color: #dfe8ef; text-decoration-color: rgba(223,232,239,.5); }
