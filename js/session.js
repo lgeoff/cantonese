@@ -3,7 +3,7 @@ import { backThen, h, R, jpNode, pick, vibrate } from './util.js';
 import { EX, canto, speakerBtn } from './exercises.js';
 import { grade, addXP, logAnswer, logTime, lessonDone, setting, introduce, streakAlive, todayXP, S, card, toggleStar } from './store.js';
 import { speak, stop, sfx } from './tts.js';
-import { adaptSteps, audioMode, ITEMS } from './course.js';
+import { adaptSteps, audioMode, ITEMS, UNIT } from './course.js';
 
 const PRAISE = [['好嘢！', 'hou2 je5', 'Great!'], ['叻！', 'lek1', 'Clever!'], ['正！', 'zeng3', 'Excellent!'], ['冇錯！', 'mou5 co3', 'Correct!'], ['做得好！', 'zou6 dak1 hou2', 'Well done!']];
 const OOPS = [['差少少！', 'caa1 siu2 siu2', 'Almost!'], ['唔緊要！', 'm4 gan2 jiu3', 'No worries!']];
@@ -102,6 +102,12 @@ export function runSession({ title, where = '', steps, lessonId = null, onExit, 
     try { node = EX[step.type](step, ctx); } catch (e) { console.error(e); pos++; return render(); }
     if (step.type === 'teach' && step.key) learnedNow.push(step.key);
     if (kind !== 'drill' && kind !== 'test' && step.key && step.type !== 'teach' && ITEMS.has(step.key)) introduce(step.key);
+    if (step.warm) {
+      // make it obvious this is a review of an earlier word, not part of the new lesson
+      const it = step.item || ITEMS.get(step.key);
+      const u = it && UNIT.get(it.unit);
+      node.prepend(h('div', { class: 'warm-tag' }, `Warm-up · a word from ${u ? `${u.emoji} ${u.title}` : 'earlier'}`));
+    }
     body.append(node);
     shownAt = Date.now();
     root.focus({ preventScroll: true });

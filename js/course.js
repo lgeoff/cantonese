@@ -213,7 +213,7 @@ export function buildLesson(lesson, { replay = false } = {}) {
   const W = lesson.words, steps = [];
   if (!replay && Object.keys(S().items).length === 0) steps.push({ type: 'jpIntro' }, { type: 'toneChart' });
   // 1. warm-up: two earlier items that are due or weak
-  const warm = warmUp(2, new Set(W.map((w) => w.key)));
+  const warm = warmUp(2, new Set(W.map((w) => w.key)), u);
   steps.push(...warm);
   // 2. teach in pairs with an immediate (ungraded) check
   for (let i = 0; i < W.length; i += 2) {
@@ -243,9 +243,19 @@ export function buildLesson(lesson, { replay = false } = {}) {
   return steps;
 }
 
-function warmUp(n, exclude) {
-  const keys = [...dueKeys(), ...learnedKeys().filter((k) => card(k) && strength(k) <= 2)].filter((k, i, a) => a.indexOf(k) === i && !exclude.has(k) && k[0] === 'w');
-  return shuffle(keys.slice(0, 8)).slice(0, n).map((k) => wordEx(ITEMS.get(k), pick(['listenPick', 'enPick'])));
+// Two quick review questions before the new words: only from this unit or earlier ones, so a
+// lesson never opens with words from a later topic. Marked as warm-up in the session.
+function warmUp(n, exclude, u) {
+  const upTo = UNITS.indexOf(u);
+  const fits = (k) => {
+    const it = ITEMS.get(k);
+    if (!it) return false;
+    if (it.unit === 'mine') return true;
+    const i = UNITS.indexOf(UNIT.get(it.unit));
+    return i >= 0 && i <= upTo;
+  };
+  const keys = [...dueKeys(), ...learnedKeys().filter((k) => card(k) && strength(k) <= 2)].filter((k, i, a) => a.indexOf(k) === i && !exclude.has(k) && k[0] === 'w' && fits(k));
+  return shuffle(keys.slice(0, 8)).slice(0, n).map((k) => ({ ...wordEx(ITEMS.get(k), pick(['listenPick', 'enPick'])), warm: true }));
 }
 
 function buildToneLesson(lesson, replay) {

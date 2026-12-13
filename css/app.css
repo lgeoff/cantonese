@@ -625,3 +625,4 @@ a.review-card { text-decoration: none; }
 .swhere { max-width: 640px; width: 100%; margin: -2px auto 0; padding: 0 16px 6px; font-size: 13px; font-weight: 600; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .next .skipped { display: block; margin-top: 10px; font-size: 14px; text-align: left; }
 .next .link.skipped { color: #dfe8ef; text-decoration-color: rgba(223,232,239,.5); }
+.warm-tag { display: inline-block; align-self: flex-start; font-size: 13px; font-weight: 600; color: var(--ink-2); background: var(--tile-2); border: 1.5px dashed var(--rule); border-radius: 999px; padding: 3px 10px; margin-bottom: 8px; }
